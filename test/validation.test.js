@@ -111,3 +111,15 @@ test('validateLead: sammelt Feldfehler', () => {
   assert.deepEqual(Object.keys(fieldErrors).sort(), ['companySlug', 'consent', 'firstName']);
   assert.ok(validateLead(null, event).fieldErrors.allocations);
 });
+
+test('validateLead: übergroße Budgetverteilung wird vor der Schemaprüfung abgelehnt', () => {
+  const tooMany = { fieldErrors: { allocations: 'Zu viele Einträge in der Budgetverteilung.' } };
+  const oversized = Object.fromEntries(Array.from({ length: event.projects.length + 1 }, (_, i) => [`p${i}`, null]));
+  assert.deepEqual(validateLead({ ...base, allocations: oversized }, event), tooMany);
+  assert.deepEqual(validateLead({ ...base, allocations: Array(5000).fill(null) }, event), tooMany);
+
+  // Genau ein Eintrag je Projekt bleibt gültig.
+  const [first, ...rest] = event.projects.map((p) => p.slug);
+  const full = { [first]: event.budget.totalEuro, ...Object.fromEntries(rest.map((slug) => [slug, 0])) };
+  assert.equal(validateLead({ ...base, allocations: full }, event).fieldErrors, undefined);
+});

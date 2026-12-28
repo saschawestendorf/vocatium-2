@@ -90,6 +90,13 @@ export const leadInputSchema = z.object({
 // Vollständige fachliche Validierung. Liefert { data } oder { fieldErrors }.
 // phoneOptions: siehe normalizePhone.
 export function validateLead(input, event, phoneOptions = {}) {
+  // Vor zod prüfen: Jeder ungültige Eintrag erzeugt dort Fehlerobjekte ohne Obergrenze (GHSA-mrhx-c7xc-m3w5).
+  // Mehr Einträge als Projekte können nie gültig sein.
+  const entries = input?.allocations;
+  if (entries && typeof entries === 'object' && Object.keys(entries).length > event.projects.length) {
+    return { fieldErrors: { allocations: 'Zu viele Einträge in der Budgetverteilung.' } };
+  }
+
   const fieldErrors = {};
   const parsed = leadInputSchema.safeParse(input);
   if (!parsed.success) {
